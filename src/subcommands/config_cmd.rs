@@ -1,6 +1,7 @@
 //! `clonecode config` — interactive editor for ~/.config/clonecode/config.json.
 
 use crate::config::{Config, DEFAULT_LAUNCHER, RepoConfig};
+use crate::path_complete::DirPathCompleter;
 use anyhow::Result;
 use inquire::{Confirm, Select, Text};
 
@@ -34,6 +35,7 @@ fn edit_globals(cfg: &mut Config) -> Result<()> {
     let cur_target = cfg.default_target_dir.clone().unwrap_or_default();
     let new_target = Text::new("Default target dir:")
         .with_initial_value(&cur_target)
+        .with_autocomplete(DirPathCompleter)
         .with_help_message("Used as the prompt default for new repos. Leave empty to disable.")
         .prompt()?;
     cfg.default_target_dir = if new_target.trim().is_empty() {
@@ -68,6 +70,7 @@ fn edit_repo(cfg: &mut Config) -> Result<()> {
     let cur_target = entry.target_dir.clone().unwrap_or_default();
     let new_target = Text::new("targetDir:")
         .with_initial_value(&cur_target)
+        .with_autocomplete(DirPathCompleter)
         .prompt()?;
     entry.target_dir = if new_target.trim().is_empty() {
         None

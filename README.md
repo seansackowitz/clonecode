@@ -43,6 +43,33 @@ clonecode --help
 
 `git` must be on PATH. `git-lfs` is optional (auto-detected per repo).
 
+## Setup
+
+```bash
+clonecode setup
+```
+
+Interactive wizard. Walks you through:
+
+- `defaultTargetDir` — the parent dir clones land in (with Tab path autocomplete).
+- `defaultLauncher` — what runs in each new clone (default `claude`).
+- Shell tab completion — opt-in install for zsh/bash/fish. Appends a guarded block to your shell rc; re-running is idempotent.
+
+After completion is installed and you restart your shell, `clonecode <TAB>` lists subcommands and flags, and `clonecode rm <TAB>` / `clonecode cd <TAB>` complete to the actual clone names for the current repo.
+
+To install completion manually without the wizard:
+
+```bash
+# zsh
+echo 'command -v clonecode >/dev/null && source <(COMPLETE=zsh clonecode)' >> ~/.zshrc
+# bash
+echo 'command -v clonecode >/dev/null && source <(COMPLETE=bash clonecode)' >> ~/.bashrc
+# fish
+echo 'command -v clonecode >/dev/null; and COMPLETE=fish clonecode | source' >> ~/.config/fish/completions/clonecode.fish
+```
+
+The `command -v` guard makes the rc line safe across upgrades — if `clonecode` is ever missing or broken, the shell silently has no completion instead of hanging at startup.
+
 ## Usage
 
 ### Make a new clone

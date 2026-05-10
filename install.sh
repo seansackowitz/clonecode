@@ -94,3 +94,5 @@ esac
 
 # Smoke test, but don't fail the install on it.
 "$INSTALL_DIR/clonecode" --version 2>/dev/null || true
+
+printf '\nFor tab completion + global defaults, run:\n    clonecode setup\n'
