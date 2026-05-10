@@ -1,6 +1,7 @@
 //! clap-based CLI definitions.
 
 use clap::{Args, Parser, Subcommand};
+use clap_complete::ArgValueCompleter;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -27,6 +28,8 @@ pub enum Command {
     Cd(CdArgs),
     /// Edit ~/.config/clonecode/config.json interactively.
     Config,
+    /// First-run wizard: set global defaults and (optionally) install shell tab completion.
+    Setup,
 }
 
 /// Default invocation: clone + launch.
@@ -59,6 +62,7 @@ pub struct ListArgs {
 #[derive(Args, Debug)]
 pub struct RmArgs {
     /// Name of the clone to delete.
+    #[arg(add = ArgValueCompleter::new(crate::subcommands::list::complete_clone_names))]
     pub name: String,
 
     /// Skip dirty/unpushed-state safety check.
@@ -69,6 +73,7 @@ pub struct RmArgs {
 #[derive(Args, Debug)]
 pub struct CdArgs {
     /// Name of the clone to attach to.
+    #[arg(add = ArgValueCompleter::new(crate::subcommands::list::complete_clone_names))]
     pub name: String,
 
     /// Override the launcher command (default from config).

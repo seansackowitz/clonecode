@@ -4,6 +4,8 @@ use crate::cli::ListArgs;
 use crate::config::{Config, expand_path};
 use crate::repo;
 use anyhow::{Context, Result};
+use clap_complete::CompletionCandidate;
+use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 
@@ -37,6 +39,54 @@ fn list_current(cfg: &Config) -> Result<()> {
     let dir = expand_path(target)?.join(&source.name);
     print_clones(&source.name, &dir);
     Ok(())
+}
+
+/// Names of clones for the repo at cwd. Returns empty on any error (no config,
+/// not in a repo, missing targetDir, unreadable dir) — used by tab completion,
+/// which must never fail.
+pub fn clone_names_for_current_repo() -> Vec<String> {
+    let cfg = match Config::load() {
+        Ok(c) => c,
+        Err(_) => return Vec::new(),
+    };
+    let cwd = match std::env::current_dir() {
+        Ok(c) => c,
+        Err(_) => return Vec::new(),
+    };
+    let source = match repo::discover(&cwd, None) {
+        Ok(s) => s,
+        Err(_) => return Vec::new(),
+    };
+    let Some(rc) = cfg.repos.get(&source.repo_key) else {
+        return Vec::new();
+    };
+    let Some(target) = rc.target_dir.as_deref() else {
+        return Vec::new();
+    };
+    let dir = match expand_path(target) {
+        Ok(d) => d.join(&source.name),
+        Err(_) => return Vec::new(),
+    };
+    let Ok(entries) = fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    names
+}
+
+/// `ArgValueCompleter` callback for `clonecode rm <name>` and `clonecode cd <name>`.
+pub fn complete_clone_names(current: &OsStr) -> Vec<CompletionCandidate> {
+    let prefix = current.to_string_lossy();
+    clone_names_for_current_repo()
+        .into_iter()
+        .filter(|n| n.starts_with(prefix.as_ref()))
+        .map(CompletionCandidate::new)
+        .collect()
 }
 
 fn list_all(cfg: &Config) -> Result<()> {

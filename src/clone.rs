@@ -3,6 +3,7 @@
 use crate::cli::CloneArgs;
 use crate::config::{Config, RepoConfig, expand_path};
 use crate::launcher::exec_launcher;
+use crate::path_complete::DirPathCompleter;
 use crate::repo::{
     self, CloneSource, MultipleRemotes, SourceRepo, branch_exists_on_remote,
     repo_key_from_source, repo_name_from_url,
@@ -10,7 +11,7 @@ use crate::repo::{
 use crate::util::{run_capture, run_inherit};
 use crate::wordlist;
 use anyhow::{Context, Result, bail};
-use inquire::{Select, Text};
+use inquire::{Confirm, Select, Text};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -199,13 +200,39 @@ fn ensure_repo_config(cfg: &mut Config, source: &SourceRepo) -> Result<RepoConfi
         "First time cloning `{}`. Where should clones live?",
         source.name
     );
-    let target = Text::new(&prompt)
-        .with_initial_value(&default_hint)
+    let mut input = Text::new(&prompt)
         .with_help_message("Parent dir; clones will go in <this>/<repo-name>/<clone-name>/")
-        .prompt()?;
+        .with_autocomplete(DirPathCompleter);
+    if !default_hint.is_empty() {
+        // `with_default` renders the visible `(default: …)` hint and accepts an
+        // empty submission; `with_initial_value` pre-fills the buffer so the
+        // user can tweak the path inline without retyping it.
+        input = input
+            .with_default(&default_hint)
+            .with_initial_value(&default_hint);
+    }
+    let target = input.prompt()?;
     let target = target.trim().to_string();
     if target.is_empty() {
         bail!("target dir is required");
+    }
+
+    // If the user has no global default yet, offer to bootstrap one from this
+    // entry — so future first-run prompts have something to pre-fill.
+    if cfg
+        .default_target_dir
+        .as_deref()
+        .map(str::is_empty)
+        .unwrap_or(true)
+    {
+        let save_default = Confirm::new("Save this as your global default target dir?")
+            .with_default(true)
+            .with_help_message("Pre-fills the prompt the next time you clone a new repo.")
+            .prompt()
+            .unwrap_or(false);
+        if save_default {
+            cfg.default_target_dir = Some(target.clone());
+        }
     }
 
     let entry = cfg.repos.entry(source.repo_key.clone()).or_default();
