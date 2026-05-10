@@ -48,8 +48,14 @@ pub struct CloneArgs {
     pub remote: Option<String>,
 
     /// Override the launcher command for this invocation (default from config).
+    /// May include args, e.g. `--launcher "claude --resume"`.
     #[arg(long)]
     pub launcher: Option<String>,
+
+    /// Extra args appended to the launcher, after `--`.
+    /// e.g. `clonecode my-clone -- --resume abc123`.
+    #[arg(last = true)]
+    pub launcher_args: Vec<String>,
 }
 
 #[derive(Args, Debug)]
@@ -77,6 +83,12 @@ pub struct CdArgs {
     pub name: String,
 
     /// Override the launcher command (default from config).
+    /// May include args, e.g. `--launcher "claude --resume"`.
     #[arg(long)]
     pub launcher: Option<String>,
+
+    /// Extra args appended to the launcher, after `--`.
+    /// e.g. `clonecode cd my-clone -- --resume abc123`.
+    #[arg(last = true)]
+    pub launcher_args: Vec<String>,
 }

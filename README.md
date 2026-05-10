@@ -85,6 +85,24 @@ The `command -v` guard makes the rc line safe across upgrades — if `clonecode`
 
 Clones land at `<targetDir>/<repo-name>/<clone-name>/`. The target dir is configured per repo (you'll be prompted on first use; pre-filled with `defaultTargetDir` if set).
 
+### Pass args to the launcher
+
+The launcher string is shell-tokenized: the first word is the program (resolved on `PATH`), the rest are flags.
+
+```bash
+# Bake flags into the default for every clone:
+#   ~/.config/clonecode/config.json → "defaultLauncher": "claude --dangerously-skip-permissions"
+
+# Override per invocation:
+clonecode --launcher "claude --resume"
+
+# Append ad-hoc args after `--` (combined with whatever the launcher string already has):
+clonecode my-clone -- --resume abc123
+clonecode cd my-clone -- --resume abc123
+```
+
+Quoted args are honored (`--launcher 'claude --pre-prompt "hi there"'`).
+
 ### Manage existing clones
 
 | Command | Result |
