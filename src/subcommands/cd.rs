@@ -27,6 +27,6 @@ pub fn run(args: CdArgs) -> Result<()> {
         .launcher
         .as_deref()
         .unwrap_or_else(|| cfg.launcher_for(&source.repo_key));
-    exec_launcher(&clone_path, launcher)?;
+    exec_launcher(&clone_path, launcher, &args.launcher_args)?;
     unreachable!();
 }

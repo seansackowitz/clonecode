@@ -78,7 +78,7 @@ pub fn run(args: CloneArgs) -> Result<()> {
                     .clone()
                     .unwrap_or_else(|| cfg.launcher_for(&source.repo_key).to_string());
                 println!("Reusing existing clone at {}", clone_path.display());
-                exec_launcher(&clone_path, &launcher)?;
+                exec_launcher(&clone_path, &launcher, &args.launcher_args)?;
                 unreachable!();
             }
             CollisionChoice::Rename(new_name) => target_parent.join(new_name),
@@ -179,8 +179,13 @@ pub fn run(args: CloneArgs) -> Result<()> {
         .clone()
         .unwrap_or_else(|| cfg.launcher_for(&source.repo_key).to_string());
 
-    println!("→ {} (cwd: {})", launcher, clone_path.display());
-    exec_launcher(&clone_path, &launcher)?;
+    let extra = if args.launcher_args.is_empty() {
+        String::new()
+    } else {
+        format!(" {}", shell_words::join(&args.launcher_args))
+    };
+    println!("→ {}{} (cwd: {})", launcher, extra, clone_path.display());
+    exec_launcher(&clone_path, &launcher, &args.launcher_args)?;
     unreachable!();
 }
 
